@@ -1,0 +1,84 @@
+[
+  {
+    "id": "UaYj0kLllLyItsETAkbJc",
+    "title": "TOGA Motorsport Race Notifications",
+    "description": "Choose the race alerts you want to receive. React below to toggle each role.",
+    "channelId": "1506016298302439545",
+    "color": "#ff3d57",
+    "messageId": "1506031474061611038",
+    "status": "published",
+    "createdAt": "",
+    "updatedAt": "2026-05-18T21:32:05.818Z",
+    "roles": [
+      {
+        "id": "a7e81d30-5045-43b7-bcee-a12988d3ba90",
+        "emoji": "🏎️",
+        "roleId": "1506014411628744724",
+        "label": "Assetto Corsa Competizione",
+        "description": ""
+      },
+      {
+        "id": "7652699f-d7aa-4d11-9ef1-7dab2c5a8c18",
+        "emoji": "🏁",
+        "roleId": "1506014186914971730",
+        "label": "iRacing",
+        "description": ""
+      },
+      {
+        "id": "7a566246-057f-4333-a2ea-b763152b5594",
+        "emoji": "🛑",
+        "roleId": "1506014287985119372",
+        "label": "RaceRoom",
+        "description": ""
+      },
+      {
+        "id": "01f4127e-7290-4462-81c7-577df95225b9",
+        "emoji": "🚗",
+        "roleId": "1506014100726087850",
+        "label": "Le Mans Ultimate",
+        "description": ""
+      }
+    ]
+  },
+  {
+    "id": "3c223a7a-3d49-4241-b6cd-52b75d2b52bf",
+    "title": "Reaction Roles",
+    "description": "Choose the race alerts you want to receive. React below to toggle each role.",
+    "channelId": "1506016298302439545",
+    "color": "#e9a91d",
+    "messageId": "1506028425343926323",
+    "status": "published",
+    "createdAt": "2026-05-18T20:19:11.632Z",
+    "updatedAt": "2026-05-18T20:19:11.632Z",
+    "roles": [
+      {
+        "id": "9e53e791-f32e-42d5-b26c-9cb06efe871a",
+        "emoji": "🏎️",
+        "roleId": "1506014411628744724",
+        "label": "Assetto Corsa Competizione",
+        "description": ""
+      },
+      {
+        "id": "9460ff47-24d3-460b-94f4-80f22840f472",
+        "emoji": "🏁",
+        "roleId": "1506014186914971730",
+        "label": "iRacing",
+        "description": ""
+      },
+      {
+        "id": "57905258-7b43-4465-a05b-d00be6cacf24",
+        "emoji": "🔴",
+        "roleId": "1506014287985119372",
+        "label": "RaceRoom",
+        "description": ""
+      },
+      {
+        "id": "a6e90e10-ab52-446c-954a-b671122fa87a",
+        "emoji": "🟠",
+        "roleId": "1506014100726087850",
+        "label": "Le Mans Ultimate",
+        "description": ""
+      }
+    ]
+  }
+]

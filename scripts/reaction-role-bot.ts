@@ -1,0 +1,171 @@
+import 'dotenv/config'
+import { promises as fs } from 'node:fs'
+import { join } from 'node:path'
+import {
+  Client,
+  GatewayIntentBits,
+  Partials,
+  type GuildMember,
+  type MessageReaction,
+  type PartialMessageReaction,
+  type PartialUser,
+  type User,
+} from 'discord.js'
+import type { ReactionRoleEmbed } from '../types/reaction-role'
+import { emojiMatches, normalizeEmojiKey } from '../utils/discordEmoji'
+
+const token = process.env.DISCORD_BOT_TOKEN
+const guildId = process.env.DISCORD_GUILD_ID
+const storePath = join(process.cwd(), 'data', 'reaction-role-embeds.json')
+
+if (!token || !guildId) {
+  throw new Error('DISCORD_BOT_TOKEN and DISCORD_GUILD_ID must be set before starting the bot.')
+}
+
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessageReactions,
+    GatewayIntentBits.GuildMessages,
+  ],
+  partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User],
+})
+
+async function loadEmbeds() {
+  const raw = await fs.readFile(storePath, 'utf8')
+  return JSON.parse(raw) as ReactionRoleEmbed[]
+}
+
+function reactionKey(reaction: MessageReaction | PartialMessageReaction) {
+  return reaction.emoji.id ? `${reaction.emoji.name}:${reaction.emoji.id}` : reaction.emoji.name
+}
+
+async function resolveMember(user: User | PartialUser): Promise<GuildMember | null> {
+  if (user.bot) {
+    return null
+  }
+
+  const guild = await client.guilds.fetch(guildId)
+  return guild.members.fetch(user.id)
+}
+
+async function assignRole(member: GuildMember, embed: ReactionRoleEmbed, optionLabel: string, roleId: string) {
+  if (member.roles.cache.has(roleId)) {
+    return
+  }
+
+  await member.roles.add(roleId, `Reaction role: ${embed.title}`)
+  console.log(`Added ${optionLabel} to ${member.user.tag}`)
+}
+
+async function handleReaction(
+  reaction: MessageReaction | PartialMessageReaction,
+  user: User | PartialUser,
+  action: 'add' | 'remove',
+) {
+  if (reaction.partial) {
+    reaction = await reaction.fetch()
+  }
+
+  if (user.partial) {
+    user = await user.fetch()
+  }
+
+  const embeds = await loadEmbeds()
+  const embed = embeds.find((item) => item.messageId === reaction.message.id)
+
+  if (!embed) {
+    return
+  }
+
+  const key = reactionKey(reaction)
+  const option = embed.roles.find((role) => emojiMatches(role.emoji, key))
+
+  if (!option) {
+    console.log(`No role mapped for ${normalizeEmojiKey(key)} on ${embed.title}`)
+    return
+  }
+
+  const member = await resolveMember(user)
+
+  if (!member) {
+    return
+  }
+
+  if (action === 'add') {
+    await assignRole(member, embed, option.label, option.roleId)
+    return
+  }
+
+  await member.roles.remove(option.roleId, `Reaction role removed: ${embed.title}`)
+  console.log(`Removed ${option.label} from ${member.user.tag}`)
+}
+
+async function syncExistingReactions() {
+  const guild = await client.guilds.fetch(guildId)
+  const embeds = (await loadEmbeds()).filter((embed) => embed.messageId)
+
+  for (const embed of embeds) {
+    try {
+      const channel = await guild.channels.fetch(embed.channelId)
+
+      if (!channel?.isTextBased()) {
+        console.log(`Cannot sync ${embed.title}: channel ${embed.channelId} is not text-based or was not found`)
+        continue
+      }
+
+      const message = await channel.messages.fetch(embed.messageId!)
+      console.log(`Syncing existing reactions for ${embed.title} (${message.id})`)
+
+      for (const reaction of message.reactions.cache.values()) {
+        const key = reactionKey(reaction)
+        const option = embed.roles.find((role) => emojiMatches(role.emoji, key))
+
+        if (!option) {
+          continue
+        }
+
+        const users = await reaction.users.fetch()
+
+        for (const user of users.values()) {
+          if (user.bot) {
+            continue
+          }
+
+          const member = await guild.members.fetch(user.id)
+          await assignRole(member, embed, option.label, option.roleId)
+        }
+      }
+    } catch (error) {
+      if (typeof error === 'object' && error && 'code' in error && error.code === 10008) {
+        console.log(`Skipping ${embed.title}: saved message ${embed.messageId} no longer exists`)
+        continue
+      }
+
+      throw error
+    }
+  }
+}
+
+client.once('ready', () => {
+  console.log(`TOGA reaction-role bot signed in as ${client.user?.tag}`)
+  console.log(`Watching guild ${guildId}; reaction role data: ${storePath}`)
+  syncExistingReactions().catch((error) => console.error('Startup reaction sync failed:', error))
+})
+
+client.on('messageReactionAdd', (reaction, user) => {
+  console.log(`Reaction add received from ${user.id} on message ${reaction.message.id}`)
+  handleReaction(reaction, user, 'add').catch((error) => console.error('Reaction add failed:', error))
+})
+
+client.on('messageReactionRemove', (reaction, user) => {
+  console.log(`Reaction remove received from ${user.id} on message ${reaction.message.id}`)
+  handleReaction(reaction, user, 'remove').catch((error) => console.error('Reaction remove failed:', error))
+})
+
+client.on('error', (error) => {
+  console.error('Discord client error:', error)
+})
+
+await client.login(token)

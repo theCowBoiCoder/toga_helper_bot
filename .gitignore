@@ -1,0 +1,7 @@
+.nuxt
+.output
+node_modules
+.env
+.nuxt-dev.*
+.bot.*
+data/*.local.json
