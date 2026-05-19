@@ -22,8 +22,16 @@ const adminKey = ref('')
 const status = ref('')
 const loading = ref(false)
 
+function localId() {
+  if (globalThis.crypto && 'randomUUID' in globalThis.crypto) {
+    return globalThis.crypto.randomUUID()
+  }
+
+  return `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
 const blankRole = (): ReactionRoleOption => ({
-  id: crypto.randomUUID(),
+  id: localId(),
   emoji: '🏁',
   roleId: '',
   label: '',
@@ -46,7 +54,7 @@ const blankReactionEmbed = (): ReactionRoleEmbed => ({
 })
 
 const blankMessageBlock = (): MessageEmbedBlock => ({
-  id: crypto.randomUUID(),
+  id: localId(),
   title: '',
   description: '',
   color: '#d727b8',
