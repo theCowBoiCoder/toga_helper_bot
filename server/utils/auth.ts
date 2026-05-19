@@ -13,6 +13,18 @@ const sessionCookie = 'toga_admin_session'
 const stateCookie = 'toga_oauth_state'
 const sessionMaxAge = 60 * 60 * 24 * 7
 
+export function getAuthConfig() {
+  const config = useRuntimeConfig()
+
+  return {
+    discordClientId: config.discordClientId || process.env.DISCORD_CLIENT_ID || '',
+    discordClientSecret: config.discordClientSecret || process.env.DISCORD_CLIENT_SECRET || '',
+    discordRedirectUri: config.discordRedirectUri || process.env.DISCORD_REDIRECT_URI || '',
+    authSessionSecret: config.authSessionSecret || process.env.AUTH_SESSION_SECRET || '',
+    authAllowedUserIds: config.authAllowedUserIds || process.env.AUTH_ALLOWED_USER_IDS || '',
+  }
+}
+
 function base64url(input: string) {
   return Buffer.from(input, 'utf8').toString('base64url')
 }
@@ -22,17 +34,17 @@ function fromBase64url(input: string) {
 }
 
 function sign(value: string) {
-  const secret = useRuntimeConfig().authSessionSecret
+  const secret = getAuthConfig().authSessionSecret
   return createHmac('sha256', secret).update(value).digest('base64url')
 }
 
 function parseAllowedUsers() {
-  const raw = useRuntimeConfig().authAllowedUserIds || ''
+  const raw = getAuthConfig().authAllowedUserIds
   return raw.split(',').map((id) => id.trim()).filter(Boolean)
 }
 
 export function isAuthConfigured() {
-  const config = useRuntimeConfig()
+  const config = getAuthConfig()
   return Boolean(config.discordClientId && config.discordClientSecret && config.discordRedirectUri && config.authSessionSecret)
 }
 

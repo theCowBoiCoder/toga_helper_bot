@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createError, sendRedirect } from 'h3'
-import { isAuthConfigured, setOauthState } from '../../../utils/auth'
+import { getAuthConfig, isAuthConfigured, setOauthState } from '../../../utils/auth'
 
 export default defineEventHandler(async (event) => {
   if (!isAuthConfigured()) {
@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const config = useRuntimeConfig()
+  const config = getAuthConfig()
   const state = randomUUID()
   const params = new URLSearchParams({
     client_id: config.discordClientId,

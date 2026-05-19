@@ -1,5 +1,5 @@
 import { createError, getQuery, sendRedirect } from 'h3'
-import { clearAuthCookies, getOauthState, isAllowedDiscordUser, isAuthConfigured, setAuthSession } from '../../../utils/auth'
+import { clearAuthCookies, getAuthConfig, getOauthState, isAllowedDiscordUser, isAuthConfigured, setAuthSession } from '../../../utils/auth'
 
 type DiscordTokenResponse = {
   access_token: string
@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const config = useRuntimeConfig()
+  const config = getAuthConfig()
   const tokenResponse = await $fetch<DiscordTokenResponse>('https://discord.com/api/oauth2/token', {
     method: 'POST',
     body: new URLSearchParams({
