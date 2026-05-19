@@ -1,13 +1,14 @@
 :root {
   color-scheme: dark;
-  --bg: #101214;
-  --panel: #181c20;
-  --panel-soft: #20262b;
-  --line: #303941;
+  --bg: #0d1013;
+  --panel: #15191e;
+  --panel-soft: #1d232a;
+  --line: #2a333c;
   --text: #f4f7f9;
-  --muted: #a9b3bd;
+  --muted: #9ba8b5;
   --accent: #ff3d57;
   --accent-strong: #ff6b3d;
+  --discord: #5865f2;
   --ok: #48d597;
   --warn: #f1c74f;
   --danger: #ff647c;
@@ -21,9 +22,11 @@
 body {
   margin: 0;
   min-width: 320px;
+  min-height: 100vh;
   background:
-    radial-gradient(circle at top left, rgba(255, 61, 87, 0.18), transparent 34rem),
-    linear-gradient(135deg, #101214 0%, #16191d 56%, #1d1616 100%);
+    radial-gradient(circle at 20% 0%, rgba(255, 61, 87, 0.2), transparent 28rem),
+    radial-gradient(circle at 86% 12%, rgba(88, 101, 242, 0.12), transparent 30rem),
+    linear-gradient(135deg, #121518 0%, #0d1013 52%, #191114 100%);
   color: var(--text);
 }
 
@@ -39,9 +42,9 @@ button {
 }
 
 .app-shell {
-  width: min(1180px, calc(100% - 32px));
+  width: min(1180px, calc(100% - 48px));
   margin: 0 auto;
-  padding: 32px 0 48px;
+  padding: 42px 0 56px;
 }
 
 .topbar {
@@ -49,7 +52,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 28px;
+  margin-bottom: 34px;
 }
 
 .brand {
@@ -61,11 +64,12 @@ button {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 8px;
+  border-radius: 10px;
   background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  box-shadow: 0 16px 34px rgba(255, 61, 87, 0.22);
   font-weight: 900;
   letter-spacing: 0;
 }
@@ -86,7 +90,8 @@ p {
 
 h1 {
   margin-bottom: 4px;
-  font-size: clamp(1.6rem, 3vw, 2.6rem);
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1;
 }
 
 h2 {
@@ -108,6 +113,99 @@ h3 {
 
 .auth-panel {
   margin-top: 32px;
+}
+
+.auth-shell {
+  display: grid;
+  min-height: min(620px, calc(100vh - 190px));
+  place-items: center;
+}
+
+.auth-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 28px;
+  align-items: center;
+  width: min(880px, 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 30px;
+  background:
+    linear-gradient(135deg, rgba(255, 61, 87, 0.12), transparent 32%),
+    linear-gradient(180deg, rgba(24, 29, 35, 0.96), rgba(16, 19, 23, 0.96));
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.38);
+}
+
+.auth-copy h2 {
+  margin: 10px 0 12px;
+  max-width: 620px;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.05;
+}
+
+.auth-copy p {
+  max-width: 620px;
+  margin-bottom: 22px;
+  color: #c8d1dc;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.auth-kicker {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border: 1px solid rgba(88, 101, 242, 0.36);
+  border-radius: 999px;
+  padding: 0 10px;
+  background: rgba(88, 101, 242, 0.12);
+  color: #cbd1ff;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.auth-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.auth-features span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.auth-action {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  background: rgba(8, 11, 15, 0.48);
+}
+
+.discord-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 0 12px;
+  background: rgba(88, 101, 242, 0.12);
+  color: #e4e7ff;
+  font-weight: 800;
+}
+
+.discord-login {
+  width: 100%;
+  min-height: 48px;
+  background: linear-gradient(135deg, var(--discord), #7b5cff);
+  box-shadow: 0 14px 34px rgba(88, 101, 242, 0.24);
 }
 
 .auth-content,
@@ -165,8 +263,8 @@ h3 {
 
 .panel {
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgba(24, 28, 32, 0.88);
+  border-radius: 10px;
+  background: rgba(21, 25, 30, 0.9);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22);
 }
 
@@ -276,11 +374,20 @@ textarea:focus {
   justify-content: center;
   gap: 8px;
   min-height: 42px;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 0 14px;
   color: var(--text);
   cursor: pointer;
   background: var(--panel-soft);
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.button:hover,
+.tab-button:hover,
+.icon-button:hover,
+.saved-item:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 
 .button.primary {
@@ -355,6 +462,10 @@ textarea:focus {
   border-radius: 8px;
   padding: 12px;
   background: #111418;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
 }
 
 .saved-item strong {
@@ -377,7 +488,8 @@ textarea:focus {
 @media (max-width: 860px) {
   .layout,
   .form-grid,
-  .role-row {
+  .role-row,
+  .auth-card {
     grid-template-columns: 1fr;
   }
 
@@ -390,5 +502,14 @@ textarea:focus {
   .account-bar {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .app-shell {
+    width: min(100% - 28px, 1180px);
+    padding-top: 24px;
+  }
+
+  .auth-card {
+    padding: 20px;
   }
 }

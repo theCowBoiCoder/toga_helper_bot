@@ -286,27 +286,36 @@ async function refreshDiscordData() {
           <h1>Discord Tools</h1>
         </div>
       </div>
-      <button class="button ghost" type="button" title="Refresh Discord data" @click="refreshDiscordData">
+      <button v-if="!loginRequired" class="button ghost" type="button" title="Refresh Discord data" @click="refreshDiscordData">
         <RefreshCcw :size="18" />
         Refresh Discord
       </button>
     </header>
 
-    <section v-if="loginRequired" class="panel auth-panel">
-      <div class="panel-inner auth-content">
-        <div>
-          <p class="eyebrow">
-            Discord Login
+    <section v-if="loginRequired" class="auth-shell">
+      <div class="auth-card">
+        <div class="auth-copy">
+          <span class="auth-kicker">Private Admin</span>
+          <h2>Manage TOGA Discord tools</h2>
+          <p>
+            Sign in with Discord to edit information embeds, publish server messages, and manage reaction-role panels.
           </p>
-          <h2>Sign in to manage TOGA embeds</h2>
-          <p class="meta">
-            Access is controlled by Discord OAuth and the optional allowed user list in your server environment.
-          </p>
+          <div class="auth-features">
+            <span>OAuth protected</span>
+            <span>Saved drafts</span>
+            <span>Discord publishing</span>
+          </div>
         </div>
-        <button class="button primary" type="button" @click="loginWithDiscord">
-          <LogIn :size="18" />
-          Continue With Discord
-        </button>
+        <div class="auth-action">
+          <div class="discord-badge">
+            <ShieldCheck :size="20" />
+            TOGA Motorsport
+          </div>
+          <button class="button primary discord-login" type="button" @click="loginWithDiscord">
+            <LogIn :size="18" />
+            Continue With Discord
+          </button>
+        </div>
       </div>
     </section>
 
