@@ -14,6 +14,8 @@ import {
 import type { ReactionRoleEmbed } from '../types/reaction-role'
 import { emojiMatches, normalizeEmojiKey } from '../utils/discordEmoji'
 
+import { myRacesCommand, myRacesHandler } from './my-races'
+
 const token = process.env.DISCORD_BOT_TOKEN
 const guildId = process.env.DISCORD_GUILD_ID
 const storePath = join(process.cwd(), 'data', 'reaction-role-embeds.json')
@@ -167,5 +169,29 @@ client.on('messageReactionRemove', (reaction, user) => {
 client.on('error', (error) => {
   console.error('Discord client error:', error)
 })
+
+const raceGatewaySecret = process.env.DISCORD_RACE_HUB_GATEWAY_SECRET
+const expectedRaceApp = '1091322288017784852'
+const expectedRaceGuild = '979311046487605269'
+
+if (raceGatewaySecret && raceGatewaySecret.length >= 32 && guildId === expectedRaceGuild) {
+  const handleMyRaces = myRacesHandler(expectedRaceGuild, raceGatewaySecret)
+  client.on('interactionCreate', (interaction) => {
+    if (!interaction.isChatInputCommand() || interaction.applicationId !== expectedRaceApp) return
+    handleMyRaces(interaction).catch(() => console.error('Unable to respond to my-races.'))
+  })
+  client.once('ready', async () => {
+    if (client.application?.id !== expectedRaceApp) {
+      console.error('Skipping my-races registration for a different Discord application.')
+      return
+    }
+    try {
+      const guild = await client.guilds.fetch(guildId)
+      await guild.commands.create(myRacesCommand)
+    } catch {
+      console.error('Unable to register the guild my-races command.')
+    }
+  })
+}
 
 await client.login(token)
