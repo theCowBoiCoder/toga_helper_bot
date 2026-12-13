@@ -91,3 +91,7 @@ Open `http://127.0.0.1:3000/`, refresh Discord data, then choose either:
 npm run typecheck
 npm run build
 ```
+
+## Private /my-races command
+
+Deploy the TOGA website gateway endpoint first. Set the same dedicated secret of at least 32 characters as DISCORD_RACE_HUB_GATEWAY_SECRET on both production services. Restart the helper. When its token matches the Motorsport Bot application and its guild is TOGA, it upserts only /my-races. The response is private and uses the TOGA Race Hub. Verify a linked and unlinked account, then run /dashboard and /help from the test channel.
