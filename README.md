@@ -95,3 +95,7 @@ npm run build
 ## Private /my-races command
 
 Deploy the TOGA website gateway endpoint first. Set the same dedicated secret of at least 32 characters as DISCORD_RACE_HUB_GATEWAY_SECRET on both production services. Restart the helper. When its token matches the Motorsport Bot application and its guild is TOGA, it upserts only /my-races. The response is private and uses the TOGA Race Hub. Verify a linked and unlinked account, then run /dashboard and /help from the test channel.
+
+### Race staff roster buttons
+
+The gateway handles staff roster buttons from the TOGA website using the existing Race Hub gateway secret. Deploy the website endpoint and migration first. Then update the helper checkout and restart `toga-reaction-role-bot`. Staff roles and the private channel are configured on the website. Button replies are private.

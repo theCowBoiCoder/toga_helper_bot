@@ -15,6 +15,7 @@ import type { ReactionRoleEmbed } from '../types/reaction-role'
 import { emojiMatches, normalizeEmojiKey } from '../utils/discordEmoji'
 
 import { myRacesCommand, myRacesHandler } from './my-races'
+import { staffRosterHandler } from './staff-roster'
 
 const token = process.env.DISCORD_BOT_TOKEN
 const guildId = process.env.DISCORD_GUILD_ID
@@ -176,8 +177,14 @@ const expectedRaceGuild = '979311046487605269'
 
 if (raceGatewaySecret && raceGatewaySecret.length >= 32 && guildId === expectedRaceGuild) {
   const handleMyRaces = myRacesHandler(expectedRaceGuild, raceGatewaySecret)
+  const handleStaffRoster = staffRosterHandler(expectedRaceGuild, raceGatewaySecret)
   client.on('interactionCreate', (interaction) => {
-    if (!interaction.isChatInputCommand() || interaction.applicationId !== expectedRaceApp) return
+    if (interaction.applicationId !== expectedRaceApp) return
+    if (interaction.isButton()) {
+      handleStaffRoster(interaction).catch(() => console.error('Unable to respond to staff roster button.'))
+      return
+    }
+    if (!interaction.isChatInputCommand()) return
     handleMyRaces(interaction).catch(() => console.error('Unable to respond to my-races.'))
   })
   client.once('ready', async () => {
