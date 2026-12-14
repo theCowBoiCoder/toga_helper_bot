@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { FileText, LogIn, LogOut, Plus, RefreshCcw, Save, Send, ShieldCheck, Trash2 } from '@lucide/vue'
+import { FileText, HelpCircle, LogIn, LogOut, Plus, RefreshCcw, Save, Send, ShieldCheck, Trash2 } from '@lucide/vue'
+import type { FaqEntry } from '../types/faq'
 import type { MessageEmbedBlock, MessageEmbedSet } from '../types/message-embed'
 import type { ReactionRoleEmbed, ReactionRoleOption } from '../types/reaction-role'
 
 type DiscordChannel = { id: string; name: string }
 type DiscordRole = { id: string; name: string; color: number }
-type ToolMode = 'message' | 'reaction'
+type ToolMode = 'message' | 'reaction' | 'faq'
 type AuthMe = {
   configured: boolean
   authenticated: boolean
@@ -81,8 +82,30 @@ const blankMessageSet = (): MessageEmbedSet => ({
   ],
 })
 
+const blankFaq = (): FaqEntry => ({
+  id: '',
+  question: '',
+  answer: '',
+  keywords: [],
+  autoReply: true,
+  channelIds: [],
+  enabled: true,
+  color: '#ff3d57',
+  createdAt: '',
+  updatedAt: '',
+})
+
 const reactionForm = ref<ReactionRoleEmbed>(blankReactionEmbed())
 const messageForm = ref<MessageEmbedSet>(blankMessageSet())
+const faqForm = ref<FaqEntry>(blankFaq())
+
+// Keywords are edited as one phrase per line.
+const faqKeywordsText = computed({
+  get: () => faqForm.value.keywords.join('\n'),
+  set: (value: string) => {
+    faqForm.value.keywords = value.split('\n')
+  },
+})
 
 const { data: auth, refresh: refreshAuth } = await useFetch<AuthMe>('/api/auth/me', {
   default: () => ({ configured: false, authenticated: false, user: null }),
@@ -108,6 +131,12 @@ const { data: roles, refresh: refreshRoles } = await useFetch<DiscordRole[]>('/a
   lazy: true,
 })
 
+const { data: faqs, refresh: refreshFaqs } = await useFetch<FaqEntry[]>('/api/faqs', {
+  default: () => [],
+})
+
+const savedFaqs = computed(() => faqs.value ?? [])
+const faqKeywordPreview = computed(() => faqForm.value.keywords.map((keyword) => keyword.trim()).filter(Boolean))
 const savedReactionEmbeds = computed(() => reactionEmbeds.value ?? [])
 const savedMessageEmbeds = computed(() => messageEmbeds.value ?? [])
 const loginRequired = computed(() => Boolean(auth.value?.configured && !auth.value.authenticated))
@@ -265,6 +294,66 @@ async function publishMessageEmbed() {
   }
 }
 
+function editFaq(faq: FaqEntry) {
+  faqForm.value = JSON.parse(JSON.stringify(faq))
+  mode.value = 'faq'
+}
+
+function newFaq() {
+  faqForm.value = blankFaq()
+  mode.value = 'faq'
+}
+
+async function saveFaq() {
+  loading.value = true
+  status.value = 'Saving FAQ...'
+
+  try {
+    const saved = await $fetch<FaqEntry>('/api/faqs', {
+      method: 'POST',
+      headers: headers(),
+      body: faqForm.value,
+    })
+
+    faqForm.value = JSON.parse(JSON.stringify(saved))
+    await refreshFaqs()
+    status.value = 'FAQ saved. The bot picks up changes automatically.'
+  } catch (error) {
+    status.value = error instanceof Error ? error.message : 'Save failed.'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function deleteFaqEntry() {
+  if (!faqForm.value.id || !window.confirm(`Delete the FAQ "${faqForm.value.question}"?`)) {
+    return
+  }
+
+  loading.value = true
+  status.value = 'Deleting FAQ...'
+
+  try {
+    await $fetch(`/api/faqs/${faqForm.value.id}`, {
+      method: 'DELETE',
+      headers: headers(),
+    })
+
+    faqForm.value = blankFaq()
+    await refreshFaqs()
+    status.value = 'FAQ deleted.'
+  } catch (error) {
+    status.value = error instanceof Error ? error.message : 'Delete failed.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function channelName(id: string) {
+  const channel = channels.value?.find((item) => item.id === id)
+  return channel ? `#${channel.name}` : id
+}
+
 async function refreshDiscordData() {
   status.value = 'Refreshing Discord channels and roles...'
   await Promise.all([refreshChannels(), refreshRoles()])
@@ -338,6 +427,10 @@ async function refreshDiscordData() {
       <button class="tab-button" :class="{ active: mode === 'reaction' }" type="button" @click="mode = 'reaction'">
         <ShieldCheck :size="18" />
         Reaction Roles
+      </button>
+      <button class="tab-button" :class="{ active: mode === 'faq' }" type="button" @click="mode = 'faq'">
+        <HelpCircle :size="18" />
+        FAQ &amp; Auto-replies
       </button>
     </div>
 
@@ -428,6 +521,74 @@ async function refreshDiscordData() {
               <button class="button primary" type="button" :disabled="loading" @click="publishMessageEmbed">
                 <Send :size="18" />
                 Publish
+              </button>
+            </div>
+          </template>
+
+          <template v-else-if="mode === 'faq'">
+            <div class="section-heading">
+              <h2>FAQ Entry</h2>
+              <button class="button ghost" type="button" @click="newFaq">
+                <Plus :size="18" />
+                New
+              </button>
+            </div>
+
+            <p class="meta">
+              Members can look up any enabled entry with <strong>/faq</strong>. With auto-reply on, the bot also answers messages that contain one of the trigger phrases.
+            </p>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="faqQuestion">Question / topic</label>
+                <input id="faqQuestion" v-model="faqForm.question" type="text" maxlength="100" placeholder="What's the server password?">
+              </div>
+
+              <div class="field">
+                <label for="faqColor">Accent</label>
+                <input id="faqColor" v-model="faqForm.color" type="color">
+              </div>
+
+              <div class="field full">
+                <label for="faqAnswer">Answer</label>
+                <textarea id="faqAnswer" v-model="faqForm.answer" maxlength="4000" placeholder="Supports Discord markdown, links and channel mentions like <#123456789>." />
+              </div>
+
+              <div class="field full">
+                <label for="faqKeywords">Trigger phrases (one per line)</label>
+                <textarea id="faqKeywords" v-model="faqKeywordsText" class="short" placeholder="server password&#10;server name&#10;how do i join" />
+                <span class="meta">A phrase matches when all of its words appear in a message, in any order and ignoring punctuation. "server password" matches "what's the password for the server?". Prefer two or more words so normal chat doesn't set it off.</span>
+              </div>
+
+              <label class="check-row">
+                <input v-model="faqForm.enabled" type="checkbox">
+                Enabled
+              </label>
+
+              <label class="check-row">
+                <input v-model="faqForm.autoReply" type="checkbox">
+                Auto-reply to matching messages
+              </label>
+
+              <div v-if="faqForm.autoReply" class="field full">
+                <label for="faqChannels">Only auto-reply in these channels</label>
+                <select id="faqChannels" v-model="faqForm.channelIds" multiple>
+                  <option v-for="channel in channels" :key="channel.id" :value="channel.id">
+                    #{{ channel.name }}
+                  </option>
+                </select>
+                <span class="meta">Leave empty to allow every channel. Hold Ctrl to pick several. Pick channels only members who should know the answer can see, for example for server passwords.</span>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button v-if="faqForm.id" class="button ghost" type="button" :disabled="loading" @click="deleteFaqEntry">
+                <Trash2 :size="18" />
+                Delete
+              </button>
+              <button class="button primary" type="button" :disabled="loading" @click="saveFaq">
+                <Save :size="18" />
+                Save
               </button>
             </div>
           </template>
@@ -552,6 +713,31 @@ async function refreshDiscordData() {
               </div>
             </template>
 
+            <template v-else-if="mode === 'faq'">
+              <div class="discord-card" :style="{ borderLeftColor: faqForm.color || '#ff3d57' }">
+                <div class="discord-title">
+                  {{ faqForm.question || 'Question' }}
+                </div>
+                <div class="discord-description">
+                  {{ faqForm.answer || 'Answer' }}
+                </div>
+              </div>
+              <p class="meta">
+                <template v-if="faqForm.autoReply && faqKeywordPreview.length">
+                  Auto-replies to messages containing:
+                  <span v-for="keyword in faqKeywordPreview" :key="keyword" class="reaction-pill">{{ keyword }}</span>
+                  <br>
+                  In {{ faqForm.channelIds.length ? faqForm.channelIds.map(channelName).join(', ') : 'every channel' }}.
+                </template>
+                <template v-else-if="faqForm.autoReply">
+                  Add trigger phrases to turn on auto-replies.
+                </template>
+                <template v-else>
+                  Only available through /faq.
+                </template>
+              </p>
+            </template>
+
             <template v-else>
               <div class="discord-card" :style="{ borderLeftColor: reactionForm.color }">
                 <div class="discord-title">
@@ -568,6 +754,23 @@ async function refreshDiscordData() {
                 </div>
               </div>
             </template>
+          </div>
+        </section>
+
+        <section v-if="mode === 'faq'" class="panel">
+          <div class="panel-inner">
+            <h2>Saved FAQs</h2>
+            <div class="saved-list">
+              <button v-for="faq in savedFaqs" :key="faq.id" class="saved-item" type="button" @click="editFaq(faq)">
+                <strong>{{ faq.question }}</strong>
+                <span class="meta">{{ faq.keywords.length }} trigger{{ faq.keywords.length === 1 ? '' : 's' }} · {{ faq.autoReply ? 'Auto-reply on' : '/faq only' }}</span>
+                <span v-if="faq.enabled" class="tag">Live</span>
+                <span v-else class="tag off">Disabled</span>
+              </button>
+              <p v-if="savedFaqs.length === 0" class="meta">
+                No FAQs yet.
+              </p>
+            </div>
           </div>
         </section>
 

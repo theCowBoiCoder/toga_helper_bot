@@ -18,12 +18,18 @@ import {
 import type { ReactionRoleEmbed } from '../types/reaction-role'
 import { emojiMatches, normalizeEmojiKey } from '../utils/discordEmoji'
 
+import { createFaqLoader, faqCommand, faqHandlers } from './faq'
 import { myRacesCommand, myRacesHandler } from './my-races'
 import { staffRosterHandler } from './staff-roster'
 
 const token = process.env.DISCORD_BOT_TOKEN
 const guildId = process.env.DISCORD_GUILD_ID
 const storePath = join(process.cwd(), 'data', 'reaction-role-embeds.json')
+const faqStorePath = join(process.cwd(), 'data', 'faqs.json')
+// Reading message text needs the privileged Message Content intent. Discord refuses
+// the login if it is requested without being enabled in the Developer Portal, so it
+// stays off until FAQ_KEYWORD_REPLIES=true.
+const keywordRepliesEnabled = process.env.FAQ_KEYWORD_REPLIES === 'true'
 
 if (!token || !guildId) {
   throw new Error('DISCORD_BOT_TOKEN and DISCORD_GUILD_ID must be set before starting the bot.')
@@ -35,6 +41,7 @@ const client = new Client({
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessageReactions,
     GatewayIntentBits.GuildMessages,
+    ...(keywordRepliesEnabled ? [GatewayIntentBits.MessageContent] : []),
   ],
   partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User],
 })
@@ -178,6 +185,33 @@ client.on('messageReactionRemove', (reaction, user) => {
 
 client.on('error', (error) => {
   console.error('Discord client error:', error)
+})
+
+const faq = faqHandlers(guildId, createFaqLoader(faqStorePath))
+
+client.on('interactionCreate', (interaction) => {
+  if (interaction.isAutocomplete()) {
+    faq.autocomplete(interaction).catch((error) => console.error('FAQ autocomplete failed:', error))
+  } else if (interaction.isChatInputCommand()) {
+    faq.command(interaction).catch((error) => console.error('FAQ command failed:', error))
+  }
+})
+
+if (keywordRepliesEnabled) {
+  client.on('messageCreate', (message) => {
+    faq.message(message).catch((error) => console.error('FAQ auto-reply failed:', error))
+  })
+}
+
+client.once('ready', async () => {
+  console.log(`FAQ keyword auto-replies ${keywordRepliesEnabled ? 'on' : 'off (set FAQ_KEYWORD_REPLIES=true to enable)'}`)
+  try {
+    // Creating one guild command upserts it without touching the app's other commands.
+    const guild = await client.guilds.fetch(guildId)
+    await guild.commands.create(faqCommand)
+  } catch (error) {
+    console.error('Unable to register the guild faq command:', error)
+  }
 })
 
 const raceGatewaySecret = process.env.DISCORD_RACE_HUB_GATEWAY_SECRET

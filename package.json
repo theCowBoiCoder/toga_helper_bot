@@ -9,6 +9,7 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "test": "tsx --test scripts/*.test.ts",
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
