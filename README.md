@@ -12,6 +12,25 @@ Each saved message can contain up to 10 embed blocks, which is Discord's limit f
 
 This first tool lets you configure a Discord embed, map reactions to Discord role IDs, publish the embed into a channel, and run a bot that adds or removes roles when members react.
 
+## FAQ & Auto-replies
+
+Use the FAQ & Auto-replies tab so members can find answers without asking staff. Each entry has a question, an answer (Discord markdown, links and `<#channel>` mentions all work), and optional trigger phrases.
+
+- **`/faq`**: members type `/faq`, start typing a topic and pick it from the suggestions. Only the member sees the answer, unless they set `share: True` to post it for the channel, for example when helping someone else.
+- **Keyword auto-replies**: when a message contains every word of a trigger phrase, in any order and ignoring punctuation, the bot replies with the answer. For example, `server password` matches "what's the password for the server?". If several entries match, the phrase with the most words wins. The same answer is not repeated in a channel within 2 minutes.
+  - Use phrases of two or more words where you can. A single word like `password` also fires on unrelated chat.
+  - Use "Only auto-reply in these channels" for answers that only some members should see, such as server passwords. Leave it empty to allow every channel.
+  - Untick auto-reply to keep an entry `/faq`-only.
+
+Entries are saved to `data/faqs.json`, which is git-ignored because it may contain passwords. The bot reloads the file when it changes, so edits take effect without a restart.
+
+To turn on keyword auto-replies:
+
+1. In the Discord Developer Portal, open the bot application, go to **Bot → Privileged Gateway Intents** and enable **Message Content Intent**.
+2. Set `FAQ_KEYWORD_REPLIES=true` in `.env` and restart `npm run bot`.
+
+Do it in that order. If the variable is set but the intent is off, Discord refuses the bot's login. `/faq` works without either step.
+
 ## Setup
 
 1. Install dependencies:
@@ -44,7 +63,7 @@ This first tool lets you configure a Discord embed, map reactions to Discord rol
 4. In the Discord Developer Portal, enable these bot privileged/intents where needed:
 
    - Server Members Intent
-   - Message Content is not required
+   - Message Content Intent, only if you use FAQ keyword auto-replies (see above)
 
 5. Invite the bot with permissions for:
 
@@ -88,6 +107,7 @@ Open `http://127.0.0.1:3000/`, refresh Discord data, then choose either:
 ## Verification
 
 ```bash
+npm test
 npm run typecheck
 npm run build
 ```

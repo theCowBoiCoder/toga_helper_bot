@@ -513,3 +513,33 @@ textarea:focus {
     padding: 20px;
   }
 }
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-transform: none;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.check-row input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+select[multiple] {
+  min-height: 160px;
+}
+
+textarea.short {
+  min-height: 90px;
+}
+
+.tag.off {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
