@@ -3,8 +3,12 @@ import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import {
   Client,
+  DiscordAPIError,
+  Events,
   GatewayIntentBits,
   Partials,
+  RESTJSONErrorCodes,
+  type Guild,
   type GuildMember,
   type MessageReaction,
   type PartialMessageReaction,
@@ -44,13 +48,20 @@ function reactionKey(reaction: MessageReaction | PartialMessageReaction) {
   return reaction.emoji.id ? `${reaction.emoji.name}:${reaction.emoji.id}` : reaction.emoji.name
 }
 
-async function resolveMember(user: User | PartialUser): Promise<GuildMember | null> {
+async function resolveMember(guild: Guild, user: User | PartialUser): Promise<GuildMember | null> {
   if (user.bot) {
     return null
   }
 
-  const guild = await client.guilds.fetch(guildId)
-  return guild.members.fetch(user.id)
+  try {
+    return await guild.members.fetch(user.id)
+  } catch (error) {
+    if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMember) {
+      return null
+    }
+
+    throw error
+  }
 }
 
 async function assignRole(member: GuildMember, embed: ReactionRoleEmbed, optionLabel: string, roleId: string) {
@@ -90,7 +101,7 @@ async function handleReaction(
     return
   }
 
-  const member = await resolveMember(user)
+  const member = await resolveMember(await client.guilds.fetch(guildId), user)
 
   if (!member) {
     return
@@ -132,12 +143,10 @@ async function syncExistingReactions() {
         const users = await reaction.users.fetch()
 
         for (const user of users.values()) {
-          if (user.bot) {
-            continue
+          const member = await resolveMember(guild, user)
+          if (member) {
+            await assignRole(member, embed, option.label, option.roleId)
           }
-
-          const member = await guild.members.fetch(user.id)
-          await assignRole(member, embed, option.label, option.roleId)
         }
       }
     } catch (error) {
@@ -151,7 +160,7 @@ async function syncExistingReactions() {
   }
 }
 
-client.once('ready', () => {
+client.once(Events.ClientReady, () => {
   console.log(`TOGA reaction-role bot signed in as ${client.user?.tag}`)
   console.log(`Watching guild ${guildId}; reaction role data: ${storePath}`)
   syncExistingReactions().catch((error) => console.error('Startup reaction sync failed:', error))
@@ -187,7 +196,7 @@ if (raceGatewaySecret && raceGatewaySecret.length >= 32 && guildId === expectedR
     if (!interaction.isChatInputCommand()) return
     handleMyRaces(interaction).catch(() => console.error('Unable to respond to my-races.'))
   })
-  client.once('ready', async () => {
+  client.once(Events.ClientReady, async () => {
     if (client.application?.id !== expectedRaceApp) {
       console.error('Skipping my-races registration for a different Discord application.')
       return
