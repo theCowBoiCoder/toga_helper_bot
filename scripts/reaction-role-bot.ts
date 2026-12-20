@@ -21,6 +21,7 @@ import { emojiMatches, normalizeEmojiKey } from '../utils/discordEmoji'
 import { createFaqLoader, faqCommand, faqHandlers } from './faq'
 import { myRacesCommand, myRacesHandler } from './my-races'
 import { staffRosterHandler } from './staff-roster'
+import { checkInHandler } from './check-in'
 
 const token = process.env.DISCORD_BOT_TOKEN
 const guildId = process.env.DISCORD_GUILD_ID
@@ -221,10 +222,12 @@ const expectedRaceGuild = '979311046487605269'
 if (raceGatewaySecret && raceGatewaySecret.length >= 32 && guildId === expectedRaceGuild) {
   const handleMyRaces = myRacesHandler(expectedRaceGuild, raceGatewaySecret)
   const handleStaffRoster = staffRosterHandler(expectedRaceGuild, raceGatewaySecret)
+  const handleCheckIn = checkInHandler(expectedRaceGuild, raceGatewaySecret)
   client.on('interactionCreate', (interaction) => {
     if (interaction.applicationId !== expectedRaceApp) return
     if (interaction.isButton()) {
       handleStaffRoster(interaction).catch(() => console.error('Unable to respond to staff roster button.'))
+      handleCheckIn(interaction).catch(() => console.error('Unable to respond to race check-in button.'))
       return
     }
     if (!interaction.isChatInputCommand()) return
