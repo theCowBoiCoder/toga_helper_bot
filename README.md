@@ -119,3 +119,7 @@ Deploy the TOGA website gateway endpoint first. Set the same dedicated secret of
 ### Race staff roster buttons
 
 The gateway handles staff roster buttons from the TOGA website using the existing Race Hub gateway secret. Deploy the website endpoint and migration first. Then update the helper checkout and restart `toga-reaction-role-bot`. Staff roles and the private channel are configured on the website. Button replies are private.
+
+### Race check-in buttons
+
+The gateway also forwards the **Check in**, **Not attending**, **My status** and withdrawal buttons on the website's race check-in posts (custom IDs `toga-entry:<round>:<action>` and `simgrid-entry:<race>:<action>`) to `POST /api/discord/toga-check-in`, using the same Race Hub gateway secret. The website checks the race, the member's own entry and whether check-in is still open; the bot only passes the press on and replies privately with the answer. Update the helper and restart `toga-reaction-role-bot` before setting `DISCORD_TOGA_CHECK_IN_BUTTONS=true` or `DISCORD_SIMGRID_CHECK_IN_BUTTONS=true` on the website.
