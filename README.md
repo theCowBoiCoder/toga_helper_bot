@@ -123,3 +123,21 @@ The gateway handles staff roster buttons from the TOGA website using the existin
 ### Race check-in buttons
 
 The gateway also forwards the **Check in**, **Not attending**, **My status** and withdrawal buttons on the website's race check-in posts (custom IDs `toga-entry:<round>:<action>` and `simgrid-entry:<race>:<action>`) to `POST /api/discord/toga-check-in`, using the same Race Hub gateway secret. The website checks the race, the member's own entry and whether check-in is still open; the bot only passes the press on and replies privately with the answer. Update the helper and restart `toga-reaction-role-bot` before setting `DISCORD_TOGA_CHECK_IN_BUTTONS=true` or `DISCORD_SIMGRID_CHECK_IN_BUTTONS=true` on the website.
+
+## iRacing links and race reports
+
+These run only in the TOGA Discord server.
+
+- `/link customer_number:123456` links a member's iRacing account. The reply is private.
+- `/unlink` removes the link and stops their reports.
+- Every 5 minutes the bot checks each linked driver and posts a report for every race they have finished since linking: official, hosted and league. Races that started more than 48 hours ago are skipped, and so are league results the bot's iRacing account is not allowed to view.
+
+A member can link any customer number that is not already taken, because iRacing gives the bot no way to prove who owns it. To correct a wrong claim, stop the bot, remove the entry from `data/iracing-links.json` and start it again. That file is git-ignored, so back it up with the rest of `data/`.
+
+To turn on race reports:
+
+1. Get a `password_limited` OAuth client ID and secret from iRacing. An old iRacing email and password login is not enough by itself. As of December 2026, iRacing's [registration page](https://oauth.iracing.com/oauth2/book/client_registration.html) says new client IDs are paused.
+2. In Discord, give the bot View Channel, Send Messages and Embed Links in the report channel, then right-click the channel and choose **Copy Channel ID** (needs Developer Mode).
+3. Fill in the five `IRACING_` values in `.env`, then restart `toga-reaction-role-bot`.
+
+`/link` works before this is done. The bot just can't check the number or post reports yet.

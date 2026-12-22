@@ -22,6 +22,9 @@ import { createFaqLoader, faqCommand, faqHandlers } from './faq'
 import { myRacesCommand, myRacesHandler } from './my-races'
 import { staffRosterHandler } from './staff-roster'
 import { checkInHandler } from './check-in'
+import { createIracingClient, readIracingCredentials } from './iracing-client'
+import { createLinkStore, linkCommand, linkHandler, unlinkCommand } from './iracing-links'
+import { checkRaces } from './race-reports'
 
 const token = process.env.DISCORD_BOT_TOKEN
 const guildId = process.env.DISCORD_GUILD_ID
@@ -244,6 +247,63 @@ if (raceGatewaySecret && raceGatewaySecret.length >= 32 && guildId === expectedR
     } catch {
       console.error('Unable to register the guild my-races command.')
     }
+  })
+}
+
+// iRacing linking and race reports only ever run in the TOGA server.
+if (guildId === expectedRaceGuild) {
+  const credentials = readIracingCredentials(process.env)
+  const iracing = credentials && createIracingClient(credentials)
+  const reportChannelId = process.env.IRACING_REPORT_CHANNEL_ID
+  const links = createLinkStore(join(process.cwd(), 'data', 'iracing-links.json'))
+  const handleLink = linkHandler(expectedRaceGuild, links, iracing)
+
+  client.on('interactionCreate', (interaction) => {
+    if (!interaction.isChatInputCommand()) return
+    handleLink(interaction).catch((error) => console.error('Unable to respond to link command:', error))
+  })
+
+  client.once(Events.ClientReady, async () => {
+    try {
+      const guild = await client.guilds.fetch(guildId)
+      await guild.commands.create(linkCommand)
+      await guild.commands.create(unlinkCommand)
+    } catch (error) {
+      console.error('Unable to register the guild link commands:', error)
+    }
+
+    if (!iracing || !reportChannelId) {
+      console.log('iRacing race reports off (set the IRACING_ variables in .env to enable)')
+      return
+    }
+    console.log(`iRacing race reports on, posting to ${reportChannelId}`)
+
+    const poll = async () => {
+      try {
+        const guild = await client.guilds.fetch(guildId)
+        const channel = await guild.channels.fetch(reportChannelId)
+        if (!channel?.isSendable()) throw new Error(`Channel ${reportChannelId} is not a text channel`)
+        await checkRaces({
+          store: links,
+          iracing,
+          isMember: async (discordId) => {
+            try {
+              await guild.members.fetch(discordId)
+              return true
+            } catch (error) {
+              if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMember) return false
+              throw error
+            }
+          },
+          post: (embed) => channel.send({ embeds: [embed], allowedMentions: { parse: [] } }),
+        })
+      } catch (error) {
+        console.error('Race report check failed:', error)
+      }
+      // Scheduled after each check finishes, so checks never overlap.
+      setTimeout(poll, 5 * 60 * 1000)
+    }
+    await poll()
   })
 }
 
